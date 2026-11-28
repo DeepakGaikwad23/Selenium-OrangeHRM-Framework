@@ -2,11 +2,14 @@ package com.orangehrm.base;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
+import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -14,15 +17,17 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeSuite;
+import org.testng.annotations.Parameters;
 import org.testng.asserts.SoftAssert;
 
 import com.orangehrm.actiondriver.ActionDriver;
 import com.orangehrm.utilities.ExtentManager;
 import com.orangehrm.utilities.LoggerManager;
-import org.apache.logging.log4j.Logger;
 
 public class BaseClass {
 
@@ -36,14 +41,14 @@ public class BaseClass {
 
 	protected ThreadLocal<SoftAssert> softAssert = ThreadLocal.withInitial(SoftAssert::new);
 
-	// Getter Method for soft assert
+	// Getter method for soft assert
 	public SoftAssert getSoftAssert() {
 		return softAssert.get();
 	}
 
 	@BeforeSuite
 	public void loadConfig() throws IOException {
-		// Load the Configuration File
+		// Load the configuration file
 		prop = new Properties();
 		FileInputStream fis = new FileInputStream(
 				System.getProperty("user.dir") + "/src/main/resources/config.properties");
@@ -51,55 +56,87 @@ public class BaseClass {
 		Logger.info("config.properties file loaded");
 
 		// Start the Extent Report
-		// ExtentManager.getReporter(); --- This has been implemented in TestListener
-
+		// ExtentManager.getReporter(); --This has been implemented in TestListener
 	}
 
 	@BeforeMethod
-	public synchronized void setup() throws IOException {
-		System.out.println("Setting up Webdriver for:" + this.getClass().getSimpleName());
-		launchBrowser();
+	@Parameters("browser")
+	public synchronized void setup(String browser) throws IOException {
+		System.out.println("Setting up WebDriver for:" + this.getClass().getSimpleName());
+		launchBrowser(browser);
 		configureBrowser();
 		staticWait(2);
+		// Sample logger message
 		Logger.info("WebDriver Initialized and Browser Maximized");
 		Logger.trace("This is a Trace message");
 		Logger.error("This is a error message");
 		Logger.debug("This is a debug message");
 		Logger.fatal("This is a fatal message");
-		Logger.warn("This is a warn message");
+		Logger.warn("This is a warm message");
 
-		// Initialize the actionDriver only once
-//		if(actionDriver == null) {
-//			actionDriver = new ActionDriver(driver);
-//			Logger.info("ActionDriver instance is created"+Thread.currentThread().getId());
-//		}
+		/*
+		 * // Initialize the actionDriver only once if (actionDriver == null) {
+		 * actionDriver = new ActionDriver(driver);
+		 * logger.info("ActionDriver instance is created. "+Thread.currentThread().getId
+		 * ()); }
+		 */
 
 		// Initialize ActionDriver for the current Thread
 		actionDriver.set(new ActionDriver(getDriver()));
-		Logger.info("ActionDriver intialized for thread: " + Thread.currentThread().getId());
+		Logger.info("ActionDriver initlialized for thread: " + Thread.currentThread().getId());
 
 	}
 
 	/*
 	 * Initialize the WebDriver based on browser defined in config.properties file
 	 */
-	private synchronized void launchBrowser() {
-		String browser = prop.getProperty("browser");
+	private synchronized void launchBrowser(String browser) {
+
+		//String browser = prop.getProperty("browser");
+		
+		boolean seleniumGrid = Boolean.parseBoolean(prop.getProperty("seleniumGrid"));
+		String gridURL = prop.getProperty("gridURL");
+		
+		if (seleniumGrid) {
+		    try {
+		        if (browser.equalsIgnoreCase("chrome")) {
+		            ChromeOptions options = new ChromeOptions();
+		            options.addArguments("--headless", "--disable-gpu", "--window-size=1920,1080");
+		            driver.set(new RemoteWebDriver(new URL(gridURL), options));
+		        } else if (browser.equalsIgnoreCase("firefox")) {
+		            FirefoxOptions options = new FirefoxOptions();
+		            options.addArguments("-headless");
+		            driver.set(new RemoteWebDriver(new URL(gridURL), options));
+		        } else if (browser.equalsIgnoreCase("edge")) {
+		            EdgeOptions options = new EdgeOptions();
+		            options.addArguments("--headless=new", "--disable-gpu","--no-sandbox","--disable-dev-shm-usage");
+		            driver.set(new RemoteWebDriver(new URL(gridURL), options));
+		        } else {
+		            throw new IllegalArgumentException("Browser Not Supported: " + browser);
+		        }
+		        Logger.info("RemoteWebDriver instance created for Grid in headless mode");
+		    } catch (MalformedURLException e) {
+		        throw new RuntimeException("Invalid Grid URL", e);
+		    }
+		} else {
 
 		if (browser.equalsIgnoreCase("chrome")) {
+			
+			// Create ChromeOptions
 			ChromeOptions options = new ChromeOptions();
-			options.addArguments("--headless"); // Run Chrome for headless mode
-			options.addArguments("--diable-gpu"); // disable GPU for headless mode
-			// options.addArguments("--window-size=1920,1080"); //Set Window size
-			options.addArguments("--disable-notifications"); // disable Bowser Notifications
+			options.addArguments("--headless"); // Run Chrome in headless mode
+			options.addArguments("--disable-gpu"); // Disable GPU for headless mode
+			//options.addArguments("--window-size=1920,1080"); // Set window size
+			options.addArguments("--disable-notifications"); // Disable browser notifications
 			options.addArguments("--no-sandbox"); // Required for some CI environments like Jenkins
 			options.addArguments("--disable-dev-shm-usage"); // Resolve issues in resource-limited environments
 
 			// driver = new ChromeDriver();
-			driver.set(new ChromeDriver()); // New Changes as per Thread
+			driver.set(new ChromeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("ChromeDriver instance is created");
+			Logger.info("ChromeDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("firefox")) {
+			
 			// Create FirefoxOptions
 			FirefoxOptions options = new FirefoxOptions();
 			options.addArguments("--headless"); // Run Firefox in headless mode
@@ -109,11 +146,13 @@ public class BaseClass {
 			options.addArguments("--disable-notifications"); // Disable browser notifications
 			options.addArguments("--no-sandbox"); // Needed for CI/CD environments
 			options.addArguments("--disable-dev-shm-usage"); // Prevent crashes in low-resource environments
+
 			// driver = new FirefoxDriver();
-			driver.set(new FirefoxDriver()); // New Changes as per Thread
+			driver.set(new FirefoxDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("FireDriver instance is created");
+			Logger.info("FirefoxDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("edge")) {
+			
 			EdgeOptions options = new EdgeOptions();
 			options.addArguments("--headless"); // Run Edge in headless mode
 			options.addArguments("--disable-gpu"); // Disable GPU acceleration
@@ -121,34 +160,43 @@ public class BaseClass {
 			options.addArguments("--disable-notifications"); // Disable pop-up notifications
 			options.addArguments("--no-sandbox"); // Needed for CI/CD
 			options.addArguments("--disable-dev-shm-usage"); // Prevent resource-limited crashes
+			
 			// driver = new EdgeDriver();
-			driver.set(new EdgeDriver()); // New Changes as per Thread
+			driver.set(new EdgeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("EdgeDriver instance is created");
+			Logger.info("EdgeDriver Instance is created.");
 		} else {
 			throw new IllegalArgumentException("Browser Not Supported:" + browser);
+		}
 		}
 	}
 
 	/*
-	 * Configure Browser setting such as implicit wait , maximize the browser and
+	 * Configure browser settings such as implicit wait, maximize the browser and
 	 * navigate to the URL
 	 */
+
 	private void configureBrowser() {
 		// Implicit Wait
 		int implicitWait = Integer.parseInt(prop.getProperty("implicitWait"));
+		boolean seleniumGrid = Boolean.parseBoolean(System.getProperty("seleniumGrid", prop.getProperty("seleniumGrid")));
 		getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(implicitWait));
 
-		// Maximize the Browser Window
+		// maximize the browser
 		getDriver().manage().window().maximize();
 
 		// Navigate to URL
-		try {
+		/*try {
 			getDriver().get(prop.getProperty("url"));
 		} catch (Exception e) {
-			System.out.println("Failed to navigate to URL:" + e.getMessage());
+			System.out.println("Failed to Navigate to the URL:" + e.getMessage());
+		} */
+		
+		if (seleniumGrid) {
+			getDriver().get(prop.getProperty("url_grid"));
+		} else {
+			getDriver().get(prop.getProperty("url_local"));
 		}
-
 	}
 
 	@AfterMethod
@@ -157,23 +205,21 @@ public class BaseClass {
 			try {
 				getDriver().quit();
 			} catch (Exception e) {
-				System.out.println("Unable to quit the driver:" + e.getMessage());
+				System.out.println("unable to quit the driver:" + e.getMessage());
 			}
 		}
 		Logger.info("WebDriver instance is closed.");
 		driver.remove();
 		actionDriver.remove();
-		// driver=null;
-		// actionDriver=null;
-		// ExtentManager.endTest(); --- This has been implemented in TestListener
+		// driver = null;
+		// actionDriver = null;
+		// ExtentManager.endTest(); --This has been implemented in TestListener
 	}
 
-	// Getter method for prop
-	public static Properties getProp() {
-		return prop;
-	}
 	/*
-	 * // Driver getter method public WebDriver getDriver() { return driver; }
+	 * 
+	 * 
+	 * //Driver getter method public WebDriver getDriver() { return driver; }
 	 */
 
 	// Getter Method for WebDriver
@@ -184,6 +230,7 @@ public class BaseClass {
 			throw new IllegalStateException("WebDriver is not initialized");
 		}
 		return driver.get();
+
 	}
 
 	// Getter Method for ActionDriver
@@ -194,6 +241,12 @@ public class BaseClass {
 			throw new IllegalStateException("ActionDriver is not initialized");
 		}
 		return actionDriver.get();
+
+	}
+
+	// Getter method for prop
+	public static Properties getProp() {
+		return prop;
 	}
 
 	// Driver setter method
