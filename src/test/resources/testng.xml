@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<suite name="OrangeHRMSuite" parallel="classes" thread-count="5">
+<suite name="OrangeHRMSuite" parallel="tests" thread-count="8">
 	<listeners>
 		<listener class-name="com.orangehrm.listeners.TestListener"></listener>
 	</listeners>

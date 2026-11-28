@@ -37,7 +37,7 @@ public class BaseClass {
 
 	private static ThreadLocal<WebDriver> driver = new ThreadLocal<>();
 	private static ThreadLocal<ActionDriver> actionDriver = new ThreadLocal<>();
-	public static final Logger Logger = LoggerManager.getLogger(BaseClass.class);
+	public static final Logger logger = LoggerManager.getLogger(BaseClass.class);
 
 	protected ThreadLocal<SoftAssert> softAssert = ThreadLocal.withInitial(SoftAssert::new);
 
@@ -53,7 +53,7 @@ public class BaseClass {
 		FileInputStream fis = new FileInputStream(
 				System.getProperty("user.dir") + "/src/main/resources/config.properties");
 		prop.load(fis);
-		Logger.info("config.properties file loaded");
+		logger.info("config.properties file loaded");
 
 		// Start the Extent Report
 		// ExtentManager.getReporter(); --This has been implemented in TestListener
@@ -67,12 +67,12 @@ public class BaseClass {
 		configureBrowser();
 		staticWait(2);
 		// Sample logger message
-		Logger.info("WebDriver Initialized and Browser Maximized");
-		Logger.trace("This is a Trace message");
-		Logger.error("This is a error message");
-		Logger.debug("This is a debug message");
-		Logger.fatal("This is a fatal message");
-		Logger.warn("This is a warm message");
+		logger.info("WebDriver Initialized and Browser Maximized");
+		logger.trace("This is a Trace message");
+		logger.error("This is a error message");
+		logger.debug("This is a debug message");
+		logger.fatal("This is a fatal message");
+		logger.warn("This is a warm message");
 
 		/*
 		 * // Initialize the actionDriver only once if (actionDriver == null) {
@@ -83,7 +83,7 @@ public class BaseClass {
 
 		// Initialize ActionDriver for the current Thread
 		actionDriver.set(new ActionDriver(getDriver()));
-		Logger.info("ActionDriver initlialized for thread: " + Thread.currentThread().getId());
+		logger.info("ActionDriver initlialized for thread: " + Thread.currentThread().getId());
 
 	}
 
@@ -114,7 +114,7 @@ public class BaseClass {
 		        } else {
 		            throw new IllegalArgumentException("Browser Not Supported: " + browser);
 		        }
-		        Logger.info("RemoteWebDriver instance created for Grid in headless mode");
+		        logger.info("RemoteWebDriver instance created for Grid in headless mode");
 		    } catch (MalformedURLException e) {
 		        throw new RuntimeException("Invalid Grid URL", e);
 		    }
@@ -134,7 +134,7 @@ public class BaseClass {
 			// driver = new ChromeDriver();
 			driver.set(new ChromeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("ChromeDriver Instance is created.");
+			logger.info("ChromeDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("firefox")) {
 			
 			// Create FirefoxOptions
@@ -150,7 +150,7 @@ public class BaseClass {
 			// driver = new FirefoxDriver();
 			driver.set(new FirefoxDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("FirefoxDriver Instance is created.");
+			logger.info("FirefoxDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("edge")) {
 			
 			EdgeOptions options = new EdgeOptions();
@@ -164,7 +164,7 @@ public class BaseClass {
 			// driver = new EdgeDriver();
 			driver.set(new EdgeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			Logger.info("EdgeDriver Instance is created.");
+			logger.info("EdgeDriver Instance is created.");
 		} else {
 			throw new IllegalArgumentException("Browser Not Supported:" + browser);
 		}
@@ -208,7 +208,7 @@ public class BaseClass {
 				System.out.println("unable to quit the driver:" + e.getMessage());
 			}
 		}
-		Logger.info("WebDriver instance is closed.");
+		logger.info("WebDriver instance is closed.");
 		driver.remove();
 		actionDriver.remove();
 		// driver = null;

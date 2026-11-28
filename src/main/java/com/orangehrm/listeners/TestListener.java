@@ -1,5 +1,4 @@
 package com.orangehrm.listeners;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 
@@ -13,14 +12,14 @@ import com.orangehrm.base.BaseClass;
 import com.orangehrm.utilities.ExtentManager;
 import com.orangehrm.utilities.RetryAnalyzer;
 
-public class TestListener implements ITestListener,IAnnotationTransformer {
+public class TestListener implements ITestListener, IAnnotationTransformer {
 
 	@Override
 	public void transform(ITestAnnotation annotation, Class testClass, Constructor testConstructor, Method testMethod) {
 		annotation.setRetryAnalyzer(RetryAnalyzer.class);
 	}
 
-	// Triggered when test starts
+	// Triggered when a test starts
 	@Override
 	public void onTestStart(ITestResult result) {
 		String testName = result.getMethod().getMethodName();
@@ -29,23 +28,21 @@ public class TestListener implements ITestListener,IAnnotationTransformer {
 		ExtentManager.logStep("Test Started: " + testName);
 	}
 
-	// Triggered when a test succeeds
+	// Triggered when a Test succeeds
 	@Override
 	public void onTestSuccess(ITestResult result) {
 		String testName = result.getMethod().getMethodName();
-		
-		if(!result.getTestClass().getName().toLowerCase().contains("api")) {
-			ExtentManager.logStepWithScreenshot(BaseClass.getDriver(), "Test Passed successfully!",
+
+		if (!result.getTestClass().getName().toLowerCase().contains("api")) {
+			ExtentManager.logStepWithScreenshot(BaseClass.getDriver(), "Test Passed Successfully!",
 					"Test End: " + testName + " - ✔ Test Passed");
+		} else {
+			ExtentManager.logStepValidationForAPI("Test End: " + testName + " - ✔ Test Passed");
 		}
-		else {
-			ExtentManager.logStepValidationforAPI("Test End: " + testName + " - ✔ Test Passed");
-		}
-		
-		
+
 	}
 
-	// Triggered when a test Fails
+	// Triggered when a Test Fails
 	@Override
 	public void onTestFailure(ITestResult result) {
 		String testName = result.getMethod().getMethodName();
@@ -54,9 +51,8 @@ public class TestListener implements ITestListener,IAnnotationTransformer {
 		if(!result.getTestClass().getName().toLowerCase().contains("api")) {
 			ExtentManager.logFailure(BaseClass.getDriver(), "Test Failed!", "Test End: " + testName + " - ❌ Test Failed");
 		}
-		else
-		{
-		ExtentManager.logFailureAPI("Test End: " + testName + " - ❌ Test Failed");
+		else {
+			ExtentManager.logFailureAPI("Test End: " + testName + " - ❌ Test Failed");
 		}
 	}
 
@@ -65,7 +61,6 @@ public class TestListener implements ITestListener,IAnnotationTransformer {
 	public void onTestSkipped(ITestResult result) {
 		String testName = result.getMethod().getMethodName();
 		ExtentManager.logSkip("Test Skipped " + testName);
-		
 	}
 
 	// Triggered when a suite Starts
@@ -75,11 +70,12 @@ public class TestListener implements ITestListener,IAnnotationTransformer {
 		ExtentManager.getReporter();
 	}
 
-	// Triggered when a suite ends
+	// Triggered when the suite ends
 	@Override
 	public void onFinish(ITestContext context) {
 		// Flush the Extent Reports
 		ExtentManager.endTest();
+
 	}
 
 }
