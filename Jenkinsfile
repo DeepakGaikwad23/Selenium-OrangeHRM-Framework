@@ -2,7 +2,7 @@ pipeline {
     agent any  
 
     tools {
-        maven 'maven-3.10.2' 
+        maven 'Maven-3.10.2' 
     }
 
     environment {
